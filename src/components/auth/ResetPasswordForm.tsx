@@ -8,9 +8,10 @@ import PasswordInput from "@/components/ui/PasswordInput";
 import Alert from "@/components/ui/Alert";
 
 /**
- * Where the password-reset flow lands after code verification. The callback or
- * code-verification step has already set a recovery session, so this page just
- * collects the new password.
+ * Collects a new password after a recovery session has been established.
+ * The recovery session is created either by verifying a reset OTP code or by
+ * the /auth/callback recovery link flow, then the user sets a new password here
+ * via supabase.auth.updateUser().
  */
 export default function ResetPasswordForm() {
   const { user, loading } = useAuth();
@@ -59,7 +60,7 @@ export default function ResetPasswordForm() {
         </h2>
         <p className="mt-1.5 text-sm text-slate-600">
           Your password reset session is missing or has expired. Request a new
-          code from the sign-in screen.
+          reset code from the sign-in screen and verify it first.
         </p>
         <button
           type="button"

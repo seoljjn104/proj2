@@ -37,8 +37,6 @@ export default function LoginForm({ next, onSwitch }: Props) {
       next && next.startsWith("/") && !next.startsWith("//")
         ? next
         : "/marketplace";
-    // Full navigation: sends the fresh auth cookie so middleware renders the
-    // signed-in page on the first request (no manual refresh needed).
     window.location.assign(target);
   }
 
@@ -167,6 +165,8 @@ function ResetForm({
         setBusy(false);
         return;
       }
+
+      // Register the recovery session so the app's single-session guard sees it.
       const sessionId = authSessionId(data.session);
       if (data.session?.user?.id && sessionId) {
         await client.rpc("register_user_session", {
@@ -175,7 +175,7 @@ function ResetForm({
           p_user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
         });
       }
-      // Recovery session is now active; ResetPasswordForm handles the new password.
+
       window.location.assign("/reset-password");
     } catch {
       setError("Something went wrong verifying the code. Please try again.");
@@ -218,7 +218,12 @@ function ResetForm({
 
           {error && <Alert>{error}</Alert>}
 
-          <button type="submit" className="btn-primary w-full" disabled={busy || code.trim().length < 6} aria-busy={busy}>
+          <button
+            type="submit"
+            className="btn-primary w-full"
+            disabled={busy || code.trim().length < 6}
+            aria-busy={busy}
+          >
             {busy ? "Verifying..." : "Verify code"}
           </button>
         </form>
