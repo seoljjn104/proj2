@@ -204,12 +204,17 @@ export default function SessionList() {
             <li key={session.id}>
               <Link
                 href={`/sessions/${session.id}`}
-                className="card card-interactive group flex flex-wrap items-center gap-3 sm:gap-4"
+                className="card card-interactive group flex flex-wrap items-start gap-3 sm:gap-4"
               >
                 <Avatar name={partnerName} src={partnerAvatar} size="md" />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-medium text-slate-900">{partnerName}</p>
+                    <p
+                      className="line-clamp-2 break-words font-medium text-slate-900"
+                      title={partnerName}
+                    >
+                      {partnerName}
+                    </p>
                     {session.meeting_link && session.status === "ACCEPTED" && (
                       <span className="chip-teal">
                         <svg viewBox="0 0 12 12" className="h-3 w-3" aria-hidden="true">

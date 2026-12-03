@@ -2,8 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { friendlyDbError } from "@/lib/errors";
+import {
+  breakDataEnabled,
+  fixtureMatches,
+  isBreakDataset,
+} from "@/lib/break-ui-fixtures";
 import { useAuth } from "@/hooks/useAuth";
 import type { ReciprocalMatch } from "@/types/database";
 import MatchCard from "./MatchCard";
@@ -21,6 +27,8 @@ import EmptyState from "@/components/ui/EmptyState";
  */
 export default function MatchingHub() {
   const supabase = createClient();
+  const searchParams = useSearchParams();
+  const dataParam = searchParams.get("data");
   const { user, loading: authLoading } = useAuth();
   const [matches, setMatches] = useState<ReciprocalMatch[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,6 +40,12 @@ export default function MatchingHub() {
     if (!user) return;
     setLoading(true);
     setError(null);
+    if (breakDataEnabled() && isBreakDataset(dataParam)) {
+      setMatches(fixtureMatches(dataParam));
+      setHasSkills(dataParam === "empty" ? false : true);
+      setLoading(false);
+      return;
+    }
     const [result, skillsResult] = await Promise.all([
       supabase.rpc("get_reciprocal_matches", { p_user_id: user.id }),
       supabase
@@ -46,7 +60,7 @@ export default function MatchingHub() {
       setMatches((result.data as ReciprocalMatch[]) ?? []);
     }
     setLoading(false);
-  }, [supabase, user]);
+  }, [supabase, user, dataParam]);
 
   useEffect(() => {
     if (!authLoading) void load();
@@ -81,7 +95,7 @@ export default function MatchingHub() {
 
       {loading || authLoading ? (
         <div
-          className="mt-8 grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"
+          className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"
           aria-busy="true"
         >
           {Array.from({ length: 3 }).map((_, i) => (
@@ -105,7 +119,7 @@ export default function MatchingHub() {
           />
         </div>
       ) : (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 items-start gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
           {matches.map((m) => (
             <MatchCard key={m.partner_id} match={m} onPropose={setProposing} />
           ))}

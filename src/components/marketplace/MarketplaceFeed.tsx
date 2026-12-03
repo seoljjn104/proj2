@@ -4,6 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { friendlyDbError } from "@/lib/errors";
+import {
+  breakDataEnabled,
+  fixtureProfiles,
+  isBreakDataset,
+} from "@/lib/break-ui-fixtures";
 import type { MarketplaceProfile, SessionFormat } from "@/types/database";
 import ProfileCard from "./ProfileCard";
 import ProposeSessionModal from "./ProposeSessionModal";
@@ -26,6 +31,9 @@ const EMPTY_FILTERS: Filters = {
   wanted: "",
   format: "",
 };
+
+/** Page size for the feed. The RPC takes p_limit/p_offset, so "load more" appends. */
+const PAGE_SIZE = 60;
 
 /** Right-rail detail panel for a marketplace profile. */
 function ProfileDetailPanel({
@@ -62,9 +70,16 @@ function ProfileDetailPanel({
       <div className="flex items-center gap-4">
         <Avatar name={profile.name} src={profile.avatar_url} size="lg" />
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold text-slate-900 truncate">{profile.name ?? "Unnamed user"}</h3>
+          <h3 className="break-words font-semibold text-slate-900" title={profile.name ?? "Unnamed user"}>
+            {profile.name ?? "Unnamed user"}
+          </h3>
           {profile.headline && (
-            <p className="mt-0.5 line-clamp-1 text-sm font-medium text-slate-600 truncate">{profile.headline}</p>
+            <p
+              className="mt-0.5 line-clamp-1 text-sm font-medium text-slate-600"
+              title={profile.headline}
+            >
+              {profile.headline}
+            </p>
           )}
           <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-slate-500">
             <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-teal-500" />
@@ -142,9 +157,12 @@ export default function MarketplaceFeed() {
   const supabase = createClient();
   const searchParams = useSearchParams();
   const qParam = searchParams.get("q") ?? "";
+  const dataParam = searchParams.get("data");
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [profiles, setProfiles] = useState<MarketplaceProfile[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [onlyDirect, setOnlyDirect] = useState(false);
   const [proposing, setProposing] = useState<MarketplaceProfile | null>(null);
@@ -152,9 +170,22 @@ export default function MarketplaceFeed() {
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = useCallback(
-    async (f: Filters) => {
-      setLoading(true);
+    async (f: Filters, offset = 0) => {
+      const appending = offset > 0;
+      if (appending) setLoadingMore(true);
+      else setLoading(true);
       setError(null);
+
+      if (breakDataEnabled() && isBreakDataset(dataParam)) {
+        const all = fixtureProfiles(dataParam);
+        const page = all.slice(offset, offset + PAGE_SIZE);
+        setProfiles((prev) => (appending ? [...prev, ...page] : page));
+        setHasMore(all.length > offset + page.length);
+        setLoading(false);
+        setLoadingMore(false);
+        return;
+      }
+
       const { data, error: rpcError } = await supabase.rpc(
         "get_marketplace_feed",
         {
@@ -162,18 +193,22 @@ export default function MarketplaceFeed() {
           p_offered: f.offered || null,
           p_wanted: f.wanted || null,
           p_format: f.format || null,
-          p_limit: 60,
+          p_limit: PAGE_SIZE,
+          p_offset: offset,
         },
       );
       if (rpcError) {
         setError(friendlyDbError(rpcError.message));
-        setProfiles([]);
+        if (!appending) setProfiles([]);
       } else {
-        setProfiles((data as MarketplaceProfile[]) ?? []);
+        const rows = (data as MarketplaceProfile[]) ?? [];
+        setProfiles((prev) => (appending ? [...prev, ...rows] : rows));
+        setHasMore(rows.length === PAGE_SIZE);
       }
       setLoading(false);
+      setLoadingMore(false);
     },
-    [supabase],
+    [supabase, dataParam],
   );
 
   // The top-bar search drives ?q=. Re-run whenever it changes (and on mount).
@@ -181,7 +216,7 @@ export default function MarketplaceFeed() {
     const next = { ...EMPTY_FILTERS, search: qParam };
     setFilters(next);
     setOnlyDirect(false);
-    void load(next);
+    void load(next, 0);
   }, [qParam, load]);
 
   function update<K extends keyof Filters>(key: K, value: Filters[K]) {
@@ -189,9 +224,9 @@ export default function MarketplaceFeed() {
       const next = { ...prev, [key]: value };
       if (key === "search") {
         if (debounce.current) clearTimeout(debounce.current);
-        debounce.current = setTimeout(() => void load(next), 300);
+        debounce.current = setTimeout(() => void load(next, 0), 300);
       } else {
-        void load(next);
+        void load(next, 0);
       }
       return next;
     });
@@ -200,7 +235,7 @@ export default function MarketplaceFeed() {
   function clearFilters() {
     setFilters(EMPTY_FILTERS);
     setOnlyDirect(false);
-    void load(EMPTY_FILTERS);
+    void load(EMPTY_FILTERS, 0);
   }
 
   const visible = onlyDirect
@@ -357,7 +392,7 @@ export default function MarketplaceFeed() {
           <button
             type="button"
             className="btn-secondary mt-3"
-            onClick={() => void load(filters)}
+            onClick={() => void load(filters, 0)}
           >
             Try again
           </button>
@@ -366,7 +401,7 @@ export default function MarketplaceFeed() {
 
       {loading ? (
         <div
-          className="mt-8 grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"
+          className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"
           aria-busy="true"
         >
           {Array.from({ length: 6 }).map((_, i) => (
@@ -396,16 +431,30 @@ export default function MarketplaceFeed() {
           />
         </div>
       ) : (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-          {visible.map((p) => (
-            <ProfileCard
-              key={p.profile_id}
-              profile={p}
-              onPropose={setProposing}
-              onClick={() => setSelectedProfile(p)}
-            />
-          ))}
-        </div>
+        <>
+          <div className="mt-8 grid grid-cols-1 items-start gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+            {visible.map((p) => (
+              <ProfileCard
+                key={p.profile_id}
+                profile={p}
+                onPropose={setProposing}
+                onClick={() => setSelectedProfile(p)}
+              />
+            ))}
+          </div>
+          {hasMore && !onlyDirect && (
+            <div className="mt-8 flex justify-center">
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={loadingMore}
+                onClick={() => void load(filters, profiles.length)}
+              >
+                {loadingMore ? "Loading…" : "Load more members"}
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       {proposing && (

@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import AppNav from "@/components/layout/AppNav";
 import TopBar from "@/components/layout/TopBar";
 import MobileTabBar from "@/components/layout/MobileTabBar";
 import PageTransition from "@/components/layout/PageTransition";
 import SkipLink from "@/components/ui/SkipLink";
 import SessionGuard from "@/components/layout/SessionGuard";
+import BreakUiToggle from "@/components/dev/BreakUiToggle";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
@@ -19,6 +20,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </main>
       </div>
       <MobileTabBar />
+      {process.env.NODE_ENV !== "production" && (
+        <Suspense fallback={null}>
+          <BreakUiToggle />
+        </Suspense>
+      )}
     </div>
   );
 }

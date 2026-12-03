@@ -28,8 +28,10 @@ function SkillRow({
     offered: "bg-emerald-500",
     wanted: "bg-sky-500",
   } as const;
+  const shown = skills.slice(0, 6);
+  const hidden = skills.length - shown.length;
   return (
-    <div>
+    <div className="min-w-0">
       <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-slate-500">
         <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${dots[tone]}`} />
         {label}
@@ -38,11 +40,18 @@ function SkillRow({
         {skills.length === 0 ? (
           <span className="text-xs text-slate-400">Nothing listed</span>
         ) : (
-          skills.map((s) => (
-            <span key={s} className={tone === "offered" ? "chip-offered" : "chip-wanted"}>
-              {s}
-            </span>
-          ))
+          <>
+            {shown.map((s) => (
+              <span key={s} className={tone === "offered" ? "chip-offered" : "chip-wanted"}>
+                {s}
+              </span>
+            ))}
+            {hidden > 0 && (
+              <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-inset ring-slate-200">
+                +{hidden} more
+              </span>
+            )}
+          </>
         )}
       </div>
     </div>
@@ -52,7 +61,7 @@ function SkillRow({
 export default function ProfileCard({ profile, onPropose, onClick }: Props) {
   return (
     <div
-      className={`card card-interactive relative flex flex-col gap-4 overflow-hidden cursor-pointer ${
+      className={`card card-interactive relative flex cursor-pointer flex-col gap-4 ${
         profile.is_direct_match ? "border-amber-200 hover:border-amber-300" : ""
       }`}
       onClick={onClick}
@@ -60,10 +69,13 @@ export default function ProfileCard({ profile, onPropose, onClick }: Props) {
       tabIndex={onClick ? 0 : undefined}
       onKeyDown={onClick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); }} : undefined}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Avatar name={profile.name} src={profile.avatar_url} size="lg" />
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate font-semibold text-slate-900">
+        <div className="min-w-0 flex-1 basis-20">
+          <h2
+            className="line-clamp-2 break-words font-semibold text-slate-900"
+            title={profile.name ?? "Unnamed user"}
+          >
             {profile.name ?? "Unnamed user"}
           </h2>
           {profile.headline ? (

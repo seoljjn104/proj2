@@ -311,16 +311,16 @@ textarea:focus-visible,
     @apply transition-all hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-[var(--shadow-lift)];
   }
   .chip-offered {
-    @apply inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200;
+    @apply inline-flex max-w-full min-w-0 items-center wrap-anywhere rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200;
   }
   .chip-wanted {
-    @apply inline-flex items-center rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200;
+    @apply inline-flex max-w-full min-w-0 items-center wrap-anywhere rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200;
   }
   .chip-teal {
-    @apply inline-flex items-center rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-700 ring-1 ring-inset ring-teal-200;
+    @apply inline-flex max-w-full min-w-0 items-center wrap-anywhere rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-700 ring-1 ring-inset ring-teal-200;
   }
   .badge-direct {
-    @apply inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-300;
+    @apply inline-flex max-w-full min-w-0 items-center gap-1 wrap-anywhere rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-300;
   }
 
   /* Frosted chrome for sticky headers and the mobile top bar. */
@@ -333,7 +333,7 @@ textarea:focus-visible,
      Borderless on purpose so it reads as a region of the card, never a
      second card. */
   .panel {
-    @apply rounded-lg bg-slate-50 p-3.5;
+    @apply min-w-0 rounded-lg bg-slate-50 p-3.5;
   }
 
   /* Real section heading for list surfaces. */

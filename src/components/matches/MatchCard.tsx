@@ -22,6 +22,8 @@ function ExchangeRow({
     offered: "bg-emerald-500",
     wanted: "bg-sky-500",
   } as const;
+  const shown = skills.slice(0, 6);
+  const hidden = skills.length - shown.length;
   return (
     <div className="min-w-0">
       <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-slate-500">
@@ -32,11 +34,18 @@ function ExchangeRow({
         {skills.length === 0 ? (
           <span className="text-xs text-slate-400">Nothing listed</span>
         ) : (
-          skills.map((s) => (
-            <span key={s} className={tone === "offered" ? "chip-offered" : "chip-wanted"}>
-              {s}
-            </span>
-          ))
+          <>
+            {shown.map((s) => (
+              <span key={s} className={tone === "offered" ? "chip-offered" : "chip-wanted"}>
+                {s}
+              </span>
+            ))}
+            {hidden > 0 && (
+              <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-inset ring-slate-200">
+                +{hidden} more
+              </span>
+            )}
+          </>
         )}
       </div>
     </div>
@@ -53,11 +62,14 @@ export default function MatchCard({ match, onPropose }: Props) {
   const gain = match.skills_you_gain ?? [];
 
   return (
-    <div className="card card-interactive relative flex flex-col gap-4 overflow-hidden border-amber-200 hover:border-amber-300">
-      <div className="flex items-center gap-3">
+    <div className="card card-interactive relative flex flex-col gap-4 border-amber-200 hover:border-amber-300">
+      <div className="flex flex-wrap items-center gap-3">
         <Avatar name={match.partner_name} src={match.partner_avatar_url} size="lg" />
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate font-semibold text-slate-900">
+        <div className="min-w-0 flex-1 basis-20">
+          <h2
+            className="line-clamp-2 break-words font-semibold text-slate-900"
+            title={match.partner_name ?? "Unnamed user"}
+          >
             {match.partner_name ?? "Unnamed user"}
           </h2>
           <p className="mt-0.5 line-clamp-2 text-sm font-medium text-slate-600">
