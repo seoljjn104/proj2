@@ -25,7 +25,7 @@ export default function TopBar() {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line surface-blur">
+    <header className="sticky top-0 z-30 border-b border-line surface-blur pt-[env(safe-area-inset-top)]">
       {/* One shell for both breakpoints. The controls render once, so the
           notifications bell doesn't mount twice and fire duplicate queries. */}
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5 min-[360px]:px-4 lg:grid-cols-[1fr_minmax(0,440px)_1fr] lg:gap-4 lg:px-6 lg:py-3">

@@ -7,7 +7,7 @@ import BrandMark from "@/components/ui/BrandMark";
  */
 export default function AppLoading() {
   return (
-    <div aria-busy="true" className="flex min-h-screen">
+    <div aria-busy="true" className="flex min-h-dvh">
       <aside className="hidden w-[236px] shrink-0 flex-col border-r border-line bg-side p-4 lg:flex">
         <span className="mb-6 flex items-center gap-2 opacity-50">
           <BrandMark />

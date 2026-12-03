@@ -13,13 +13,13 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <PresenceProvider>
       <NotificationsProvider>
-        <div className="min-h-screen lg:flex">
+        <div className="min-h-dvh lg:flex">
           <SkipLink />
           <SessionGuard />
           <AppNav />
           <div className="flex min-w-0 flex-1 flex-col">
             <TopBar />
-            <main id="main" className="flex min-w-0 flex-1 flex-col pb-24 lg:pb-0">
+            <main id="main" className="flex min-w-0 flex-1 flex-col pb-[calc(6rem+env(safe-area-inset-bottom,0px))] lg:pb-0">
               <PageTransition>{children}</PageTransition>
             </main>
           </div>

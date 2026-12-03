@@ -21,7 +21,7 @@ export default function PageShell({
         {children}
       </div>
       {rail ? (
-        <aside className="hidden w-[384px] shrink-0 border-l border-line bg-surface2 px-6 py-7 lg:block lg:sticky lg:top-16 lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto scrollbar-thin">
+        <aside className="hidden w-[384px] shrink-0 border-l border-line bg-surface2 px-6 py-7 lg:block lg:sticky lg:top-16 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto scrollbar-thin">
           {rail}
         </aside>
       ) : null}

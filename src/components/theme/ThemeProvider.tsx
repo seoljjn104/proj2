@@ -71,6 +71,19 @@ export default function ThemeProvider({
     if (!hydrated) return;
     document.documentElement.setAttribute("data-theme", theme);
     document.documentElement.style.colorScheme = theme;
+    const color = theme === "dark" ? "#14110b" : "#f6f1e8";
+    const metas = document.querySelectorAll('meta[name="theme-color"]');
+    if (metas.length > 0) {
+      metas.forEach((meta) => {
+        meta.setAttribute("content", color);
+        meta.removeAttribute("media");
+      });
+    } else {
+      const meta = document.createElement("meta");
+      meta.name = "theme-color";
+      meta.content = color;
+      document.head.appendChild(meta);
+    }
   }, [theme, hydrated]);
 
   const setTheme = useCallback((next: Theme) => {

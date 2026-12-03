@@ -211,6 +211,9 @@
 
 html {
   scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  color-scheme: light dark;
 }
 
 body {
@@ -219,6 +222,7 @@ body {
   font-family: var(--font-sans);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
 }
 
 /* Fraunces display helper — headings that carry the editorial voice. */
@@ -235,7 +239,8 @@ body {
 }
 
 a,
-button {
+button,
+[role="button"] {
   transition:
     color 150ms ease,
     background-color 150ms ease,
@@ -243,6 +248,23 @@ button {
     box-shadow 150ms ease,
     opacity 150ms ease,
     transform 120ms ease;
+  touch-action: manipulation;
+}
+
+a,
+button,
+[role="button"] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
 }
 
 a:focus-visible,
@@ -274,27 +296,31 @@ textarea:focus-visible,
     color: var(--gg-on-brand);
     @apply shadow-sm;
   }
-  .btn-primary:hover {
-    background: var(--gg-brand-strong);
-  }
   .btn-secondary {
     @apply border border-line bg-surface text-ink shadow-sm;
-  }
-  .btn-secondary:hover {
-    border-color: var(--gg-line-strong);
-    background: var(--gg-surface-2);
   }
   .btn-danger {
     @apply border border-red-200 bg-surface text-red-600 shadow-sm;
   }
-  .btn-danger:hover {
-    background: var(--gg-red-bg);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover {
+      background: var(--gg-brand-strong);
+    }
+    .btn-secondary:hover {
+      border-color: var(--gg-line-strong);
+      background: var(--gg-surface-2);
+    }
+    .btn-danger:hover {
+      background: var(--gg-red-bg);
+    }
   }
   .input {
-    @apply w-full rounded-md border border-line bg-surface px-3 py-2.5 text-sm text-ink caret-teal-700 shadow-sm outline-none transition-colors placeholder:text-ink3;
+    @apply w-full rounded-md border border-line bg-surface px-3 py-2.5 text-base text-ink caret-teal-700 shadow-sm outline-none transition-colors placeholder:text-ink3 sm:text-sm;
   }
-  .input:hover {
-    border-color: var(--gg-line-strong);
+  @media (hover: hover) and (pointer: fine) {
+    .input:hover {
+      border-color: var(--gg-line-strong);
+    }
   }
   .input:focus {
     border-color: var(--gg-brand);
@@ -431,6 +457,7 @@ textarea:focus-visible,
   .scrollbar-thin {
     scrollbar-width: thin;
     scrollbar-color: var(--gg-line-strong) transparent;
+    overscroll-behavior: contain;
   }
   .scrollbar-thin::-webkit-scrollbar {
     width: 8px;
