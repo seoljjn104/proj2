@@ -259,13 +259,23 @@ async function main() {
     const cm = cMatches.ok && Array.isArray(cMatches.data) ? cMatches.data : [];
     check("carol (no skills) has zero matches", cm.length === 0, cMatches.text);
 
-    const dir = await rpc(A, "get_profile_directory", {});
+    const dir = await rpc(A, "get_profile_directory", {
+      p_ids: [alice.user.id, bob.user.id],
+    });
     const dirRows = dir.ok && Array.isArray(dir.data) ? dir.data : [];
     check(
-      "get_profile_directory visible with no email column",
+      "get_profile_directory returns requested rows with no email column",
       dirRows.some((r) => r.id === bob.user.id) &&
         dirRows.every((r) => !("email" in r)),
       dir.text,
+    );
+
+    const dirAll = await rpc(A, "get_profile_directory", {});
+    const dirAllRows = dirAll.ok && Array.isArray(dirAll.data) ? dirAll.data : [];
+    check(
+      "get_profile_directory rejects unbounded null ids",
+      dirAll.ok && dirAllRows.length === 0,
+      dirAll.text,
     );
 
     const other = await api(

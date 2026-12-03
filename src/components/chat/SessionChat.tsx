@@ -40,13 +40,30 @@ export default function SessionChat({ sessionId }: Props) {
   const { user } = useAuth();
   const { session, partner, teachSkill, learnSkill, loading, missing, updateSession } =
     useSessionRoom(sessionId);
-  const { messages, error: chatError, sending, send } =
-    useSessionMessages(sessionId);
+  const {
+    messages,
+    error: chatError,
+    sending,
+    send,
+    hasMore,
+    loadingOlder,
+    loadOlder,
+  } = useSessionMessages(sessionId);
 
   const [text, setText] = useState("");
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const logRef = useRef<HTMLDivElement | null>(null);
+  const prevLenRef = useRef(0);
+  const prevFirstIdRef = useRef<number | null>(null);
 
   useEffect(() => {
+    const prevLen = prevLenRef.current;
+    const prevFirst = prevFirstIdRef.current;
+    const first = messages[0]?.id ?? null;
+    const prepended = prevLen > 0 && messages.length > prevLen && first !== prevFirst;
+    prevLenRef.current = messages.length;
+    prevFirstIdRef.current = first;
+    if (prepended) return;
     const reduce =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -180,11 +197,24 @@ export default function SessionChat({ sessionId }: Props) {
         </div>
 
         <div
+          ref={logRef}
           role="log"
           aria-live="polite"
           aria-label="Session chat messages"
           className="flex-1 space-y-3 overflow-y-auto px-5 py-4"
         >
+          {hasMore && (
+            <div className="flex justify-center pb-1">
+              <button
+                type="button"
+                className="btn-secondary min-h-11 px-4 text-sm"
+                onClick={() => void loadOlder()}
+                disabled={loadingOlder}
+              >
+                {loadingOlder ? "Loading earlier messages…" : "Load earlier messages"}
+              </button>
+            </div>
+          )}
           {messages.length === 0 && (
             <p className="py-8 text-center text-sm text-slate-500">
               No messages yet. Say hi and confirm what you&apos;ll exchange.

@@ -233,7 +233,7 @@ function ChatTab({
   visible: boolean;
   onUnreadChange?: (n: number) => void;
 }) {
-  const { messages, loading, error, sending, send } =
+  const { messages, loading, error, sending, send, hasMore, loadingOlder, loadOlder } =
     useSessionMessages(sessionId);
   const [text, setText] = useState("");
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -241,6 +241,7 @@ function ChatTab({
   const [stuckToBottom, setStuckToBottom] = useState(true);
   const [unseen, setUnseen] = useState(0);
   const seenCountRef = useRef(0);
+  const prevFirstIdRef = useRef<number | null>(null);
   const { user } = useAuth();
 
   const scrollToBottom = (behavior: ScrollBehavior) => {
@@ -253,12 +254,23 @@ function ChatTab({
 
   useEffect(() => {
     if (loading) return;
+    const firstId = messages[0]?.id ?? null;
+    const prevFirst = prevFirstIdRef.current;
+    const prepended =
+      initializedRef.current && prevFirst !== null && firstId !== prevFirst && messages.length > seenCountRef.current;
+    prevFirstIdRef.current = firstId;
+
     if (!initializedRef.current) {
       initializedRef.current = true;
       seenCountRef.current = messages.length;
       setUnseen(0);
       onUnreadChange?.(0);
       if (visible) scrollToBottom("auto");
+      return;
+    }
+    if (prepended) {
+      // Older messages loaded at top; keep viewport stable and do not count as unseen.
+      seenCountRef.current = messages.length;
       return;
     }
     if (visible && stuckToBottom) {
@@ -271,7 +283,7 @@ function ChatTab({
     const delta = Math.max(0, messages.length - seenCountRef.current);
     setUnseen(delta);
     onUnreadChange?.(delta);
-  }, [messages.length, loading, visible, stuckToBottom, onUnreadChange]);
+  }, [messages, loading, visible, stuckToBottom, onUnreadChange]);
 
   function onScroll() {
     const el = listRef.current;
@@ -310,6 +322,18 @@ function ChatTab({
         className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pb-3"
       >
         {loading && <div className="skeleton h-20 rounded-xl" aria-busy="true" />}
+        {!loading && hasMore && (
+          <div className="flex justify-center pb-1">
+            <button
+              type="button"
+              className="min-h-11 rounded-full border border-white/15 bg-white/5 px-4 text-xs font-semibold text-[#EDE7DB] transition-colors hover:bg-white/10 disabled:opacity-60"
+              onClick={() => void loadOlder()}
+              disabled={loadingOlder}
+            >
+              {loadingOlder ? "Loading earlier messages…" : "Load earlier messages"}
+            </button>
+          </div>
+        )}
         {!loading && messages.length === 0 && (
           <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-4 text-sm text-[#cbc2ad]">
             No messages yet. Say hi and confirm what you&apos;ll exchange.

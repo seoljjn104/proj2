@@ -80,7 +80,8 @@ export default function SessionList() {
     const { data, error: queryError } = await supabase
       .from("sessions")
       .select("*")
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .limit(100);
     if (queryError) {
       setError(friendlyDbError(queryError.message));
       setRows([]);

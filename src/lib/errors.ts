@@ -67,6 +67,18 @@ const DB_MESSAGES: [(message: string) => boolean, string][] = [
     "This session is already closed.",
   ],
   [
+    (m) => m.includes("Too many proposals"),
+    "You're sending proposals too quickly. Please wait a bit and try again.",
+  ],
+  [
+    (m) => m.includes("Too many reports"),
+    "You've submitted several reports recently. Please wait before submitting another.",
+  ],
+  [
+    (m) => m.includes("sending messages too quickly"),
+    "You're sending messages too quickly. Please wait a moment and try again.",
+  ],
+  [
     (m) => m.includes("duplicate key") || m.includes("already"),
     "That is already on the list.",
   ],

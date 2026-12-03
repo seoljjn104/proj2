@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { friendlyDbError } from "@/lib/errors";
 import { useAuth } from "@/hooks/useAuth";
-import type { Message, ProfileDirectory, Session, SessionStatus } from "@/types/database";
+import type { SessionStatus } from "@/types/database";
 import { statusLabel } from "@/lib/session";
 import SessionChat from "@/components/chat/SessionChat";
 import Avatar from "@/components/ui/Avatar";
@@ -21,11 +21,23 @@ interface Thread {
   fromMe: boolean;
   at: string;
   needsYou: boolean;
-  /** Which exchange this thread belongs to, so two threads with the same
-   * person don't read as the same row. */
   skill: string | null;
   status: SessionStatus;
   scheduledAt: string | null;
+}
+
+interface ThreadRow {
+  session_id: string;
+  partner_id: string | null;
+  partner_name: string | null;
+  partner_avatar: string | null;
+  preview: string;
+  from_me: boolean;
+  at: string;
+  needs_you: boolean;
+  skill: string | null;
+  status: SessionStatus;
+  scheduled_at: string | null;
 }
 
 function contextLine(t: Thread): string {
@@ -50,11 +62,6 @@ function relTime(iso: string): string {
   return days === 1 ? "1d" : `${days}d`;
 }
 
-/**
- * Three columns in all: the shell supplies the nav, then threads, then the
- * open conversation. On phones only the thread list shows and a tap opens the
- * session page.
- */
 export default function MessagesWorkspace() {
   const supabase = createClient();
   const router = useRouter();
@@ -68,98 +75,34 @@ export default function MessagesWorkspace() {
     if (!user) return;
     setLoading(true);
     setError(null);
-    const { data, error: msgError } = await supabase
-      .from("messages")
-      .select("session_id, sender_id, content, created_at")
-      .order("created_at", { ascending: false })
-      .limit(200);
+    const { data, error: rpcError } = await supabase.rpc("get_message_threads", {
+      p_limit: 60,
+    });
 
-    if (msgError) {
-      setError(friendlyDbError(msgError.message));
+    if (rpcError) {
+      setError(friendlyDbError(rpcError.message));
       setThreads([]);
       setLoading(false);
       return;
     }
 
-    const latest = new Map<string, Message>();
-    for (const m of (data as Message[]) ?? []) {
-      if (!latest.has(m.session_id)) latest.set(m.session_id, m);
-    }
-    const sessionIds = [...latest.keys()];
-    if (sessionIds.length === 0) {
-      setThreads([]);
-      setLoading(false);
-      return;
-    }
-
-    const { data: sessRows } = await supabase
-      .from("sessions")
-      .select(
-        "id, requester_id, provider_id, status, scheduled_at, teach_tag_id, learn_tag_id",
-      )
-      .in("id", sessionIds);
-    const sessions = (sessRows as Session[]) ?? [];
-    const sessionById = new Map<string, Session>();
-    const partnerBySession = new Map<string, string>();
-    const partnerIds = new Set<string>();
-    const tagIds = new Set<number>();
-    for (const s of sessions) {
-      const partnerId = s.requester_id === user.id ? s.provider_id : s.requester_id;
-      sessionById.set(s.id, s);
-      partnerBySession.set(s.id, partnerId);
-      partnerIds.add(partnerId);
-      if (typeof s.teach_tag_id === "number") tagIds.add(s.teach_tag_id);
-      if (typeof s.learn_tag_id === "number") tagIds.add(s.learn_tag_id);
-    }
-
-    const skillNames = new Map<number, string>();
-    if (tagIds.size > 0) {
-      const { data: tagRows } = await supabase
-        .from("skill_tags")
-        .select("id, name")
-        .in("id", [...tagIds]);
-      for (const row of (tagRows as { id: number; name: string }[] | null) ?? []) {
-        skillNames.set(Number(row.id), row.name);
-      }
-    }
-
-    const people: Record<string, { name: string; avatar: string | null }> = {};
-    if (partnerIds.size > 0) {
-      const { data: dir } = await supabase.rpc("get_profile_directory", {
-        p_ids: [...partnerIds],
-      });
-      for (const row of (dir as ProfileDirectory[]) ?? []) {
-        people[row.id] = {
-          name: row.name ?? "Member",
-          avatar: row.avatar_url ?? null,
-        };
-      }
-    }
-
+    const rows = (data as ThreadRow[] | null) ?? [];
     setThreads(
-      sessionIds
-        .map((id) => {
-          const m = latest.get(id)!;
-          const s = sessionById.get(id);
-          const partnerId = partnerBySession.get(id) ?? "";
-          const fromMe = m.sender_id === user.id;
-          return {
-            sessionId: id,
-            partnerId,
-            partnerName: people[partnerId]?.name ?? "Member",
-            partnerAvatar: people[partnerId]?.avatar ?? null,
-            preview: m.content,
-            fromMe,
-            at: m.created_at,
-            needsYou: !fromMe && m.read_at == null,
-            skill: s?.teach_tag_id
-              ? (skillNames.get(Number(s.teach_tag_id)) ?? null)
-              : null,
-            status: s?.status ?? "PENDING",
-            scheduledAt: s?.scheduled_at ?? null,
-          };
-        })
-        .filter((t) => t.partnerId),
+      rows
+        .filter((r) => r.partner_id)
+        .map((r) => ({
+          sessionId: r.session_id,
+          partnerId: r.partner_id as string,
+          partnerName: r.partner_name ?? "Member",
+          partnerAvatar: r.partner_avatar ?? null,
+          preview: r.preview,
+          fromMe: r.from_me,
+          at: r.at,
+          needsYou: r.needs_you,
+          skill: r.skill,
+          status: r.status,
+          scheduledAt: r.scheduled_at,
+        })),
     );
     setLoading(false);
   }, [supabase, user]);
@@ -178,7 +121,6 @@ export default function MessagesWorkspace() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col lg:h-[calc(100dvh-4rem)] lg:flex-row">
-      {/* Threads */}
       <section
         aria-label="Conversations"
         className="w-full shrink-0 border-line lg:w-[360px] lg:overflow-y-auto lg:border-r"
@@ -265,7 +207,6 @@ export default function MessagesWorkspace() {
         )}
       </section>
 
-      {/* Conversation (desktop only) */}
       <section
         aria-label="Conversation"
         className="hidden min-w-0 flex-1 lg:block lg:overflow-y-auto"

@@ -15,14 +15,38 @@ const PROTECTED_PREFIXES = [
   "/admin",
 ];
 
+const SESSION_CHECK_COOKIE = "sg_schk";
+const SESSION_CHECK_TTL_MS = 5 * 60 * 1000;
+
+function shouldCheckSession(request: NextRequest, sessionId: string): boolean {
+  const raw = request.cookies.get(SESSION_CHECK_COOKIE)?.value;
+  if (!raw) return true;
+  const [checkedAtRaw, checkedSessionId] = raw.split(".", 2);
+  const checkedAt = Number(checkedAtRaw);
+  if (checkedSessionId !== sessionId || !Number.isFinite(checkedAt)) return true;
+  return Date.now() - checkedAt > SESSION_CHECK_TTL_MS;
+}
+
+function markSessionChecked(response: NextResponse, sessionId: string) {
+  response.cookies.set(SESSION_CHECK_COOKIE, `${Date.now()}.${sessionId}`, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7,
+  });
+}
+
 /**
  * Refreshes the Supabase auth cookie on every request, keeps unauthenticated
  * users out of the signed-in area (pointing them at the landing popup), and
  * disables the browser back/forward cache on protected pages so a signed-out
  * user can't press Back and see a stale authenticated view.
- * 
+ *
  * Also enforces single-session-per-user: if the current session was revoked
  * (user logged in elsewhere), clear the auth cookie and redirect to login.
+ * The DB validity check is throttled to avoid an RPC on every request; the
+ * client also performs periodic checks.
  */
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -59,7 +83,7 @@ export async function updateSession(request: NextRequest) {
 
   // Single-session enforcement: the JWT's stable `session_id` claim, not the
   // refresh token, which Supabase rotates on every refresh.
-  if (user && sessionId) {
+  if (user && sessionId && shouldCheckSession(request, sessionId)) {
     const { data: isValid } = await supabase.rpc("is_session_valid", {
       p_user_id: user.id,
       p_session_id: sessionId,
@@ -79,8 +103,10 @@ export async function updateSession(request: NextRequest) {
           response.cookies.set(cookie.name, "", { maxAge: 0, path: "/" });
         }
       });
+      response.cookies.set(SESSION_CHECK_COOKIE, "", { maxAge: 0, path: "/" });
       return response;
     }
+    markSessionChecked(supabaseResponse, sessionId);
   }
 
   const path = request.nextUrl.pathname;
