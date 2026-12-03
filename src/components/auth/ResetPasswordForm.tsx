@@ -8,26 +8,24 @@ import PasswordInput from "@/components/ui/PasswordInput";
 import Alert from "@/components/ui/Alert";
 
 /**
- * Where the password-recovery email lands. The callback has already verified
- * the recovery token and set a session cookie, so this page just collects the
- * new password.
+ * Where the password-reset flow lands after code verification. The callback or
+ * code-verification step has already set a recovery session, so this page just
+ * collects the new password.
  */
 export default function ResetPasswordForm() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const resolvedRef = useRef(false);
-  const [state, setState] = useState<"form" | "done" | "link-expired">("form");
+  const [state, setState] = useState<"form" | "done" | "expired">("form");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // A signed-in user found this by hand — let them stay. A sessionless visit
-  // means an expired or invalid link, which the form state below explains.
   useEffect(() => {
     if (loading || resolvedRef.current) return;
     resolvedRef.current = true;
-    if (!user) setState("link-expired");
+    if (!user) setState("expired");
   }, [user, loading]);
 
   async function onSubmit(e: FormEvent) {
@@ -53,17 +51,21 @@ export default function ResetPasswordForm() {
     }
   }
 
-  if (state === "link-expired") {
+  if (state === "expired") {
     return (
-      <div className="text-center">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Link invalid or expired
+      <div>
+        <h2 className="text-balance text-2xl font-semibold tracking-tight text-slate-900">
+          Reset session expired
         </h2>
-        <p className="mt-2 text-sm text-slate-600">
-          This password-reset link is no longer valid. Request a new one from
-          the sign-in screen.
+        <p className="mt-1.5 text-sm text-slate-600">
+          Your password reset session is missing or has expired. Request a new
+          code from the sign-in screen.
         </p>
-        <button type="button" onClick={() => router.replace("/?auth=login")} className="btn-primary mt-6 w-full">
+        <button
+          type="button"
+          onClick={() => router.replace("/?auth=login")}
+          className="btn-primary mt-6 w-full"
+        >
           Back to sign in
         </button>
       </div>
@@ -72,14 +74,18 @@ export default function ResetPasswordForm() {
 
   if (state === "done") {
     return (
-      <div className="text-center">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
+      <div>
+        <h2 className="text-balance text-2xl font-semibold tracking-tight text-slate-900">
           Password updated
         </h2>
-        <p className="mt-2 text-sm text-slate-600">
-          Your password has been changed. You&apos;re signed in.
+        <p className="mt-1.5 text-sm text-slate-600">
+          Your password has been changed. You&apos;re signed in and ready to go.
         </p>
-        <button type="button" onClick={() => router.replace("/marketplace")} className="btn-primary mt-6 w-full">
+        <button
+          type="button"
+          onClick={() => router.replace("/marketplace")}
+          className="btn-primary mt-6 w-full"
+        >
           Go to marketplace
         </button>
       </div>
@@ -92,7 +98,7 @@ export default function ResetPasswordForm() {
         Choose a new password
       </h2>
       <p className="mt-1.5 text-sm text-slate-600">
-        Use at least 8 characters, something you haven&apos;t used here before.
+        Use at least 8 characters. This will replace your old password.
       </p>
 
       <form onSubmit={onSubmit} className="mt-6 space-y-4">
@@ -128,9 +134,20 @@ export default function ResetPasswordForm() {
         {error && <Alert>{error}</Alert>}
 
         <button type="submit" className="btn-primary w-full" disabled={busy} aria-busy={busy}>
-          {busy ? "Updating…" : "Update password"}
+          {busy ? "Updating..." : "Update password"}
         </button>
       </form>
+
+      <p className="mt-6 text-center text-sm text-slate-600">
+        Remembered it?{" "}
+        <button
+          type="button"
+          onClick={() => router.replace("/?auth=login")}
+          className="-my-1.5 py-1.5 font-semibold text-teal-700 hover:text-teal-800 hover:underline"
+        >
+          Back to sign in
+        </button>
+      </p>
     </div>
   );
 }

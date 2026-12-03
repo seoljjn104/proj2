@@ -11,12 +11,16 @@ export const metadata: Metadata = {
 
 export default function ResetPasswordPage() {
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-x-clip">
+    <div className="auth-bg relative flex min-h-dvh flex-col overflow-x-clip">
       <SkipLink />
-      <div aria-hidden className="grid-motif pointer-events-none absolute inset-x-0 top-0 h-[420px]" />
-      <header className="relative mx-auto flex w-full max-w-6xl items-center justify-center px-6 py-5">
+      <div
+        aria-hidden
+        className="grid-motif pointer-events-none absolute inset-x-0 top-0 h-[420px]"
+      />
+
+      <header className="relative mx-auto flex w-full max-w-6xl items-center justify-center px-6 py-6">
         <Link href="/" aria-label="SkillGRID home" className="inline-flex">
-          <span className="flex items-center gap-2 text-lg font-semibold tracking-tight text-slate-900">
+          <span className="display flex items-center gap-2 text-xl text-ink">
             <BrandMark />
             <span>
               Skill<span className="text-teal-700">GRID</span>
@@ -25,10 +29,16 @@ export default function ResetPasswordPage() {
         </Link>
       </header>
 
-      <main id="main" className="relative mx-auto w-full max-w-md flex-1 px-6 pb-16">
+      <main
+        id="main"
+        className="relative mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-12 pt-2 sm:px-6"
+      >
         <div className="rounded-xl border border-line bg-surface p-6 shadow-[var(--shadow-panel)] sm:p-8">
           <ResetPasswordForm />
         </div>
+        <p className="mt-6 text-center text-xs text-ink3">
+          Direct 1:1 skill exchange. No credits, no crowds.
+        </p>
       </main>
     </div>
   );
