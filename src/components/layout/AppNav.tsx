@@ -74,7 +74,7 @@ export default function AppNav() {
 
   return (
     <aside
-      className={`sticky top-0 z-30 hidden h-screen shrink-0 flex-col border-r border-line bg-side motion-safe:transition-[width] motion-safe:duration-200 motion-safe:ease-out lg:flex ${
+      className={`sticky top-0 z-30 hidden h-screen shrink-0 flex-col border-r border-line bg-side lg:flex ${
         collapsed ? "w-[76px]" : "w-[236px]"
       }`}
     >

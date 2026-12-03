@@ -54,7 +54,7 @@ function ProfileDetailPanel({
   };
 
   return (
-    <div className="flex flex-col gap-5 animate-fade-in">
+    <div className="flex flex-col gap-5 animate-fade-up">
       <div className="flex items-center justify-between">
         <h2 className="section-title">Profile details</h2>
         <button

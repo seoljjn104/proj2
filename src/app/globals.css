@@ -308,7 +308,7 @@ textarea:focus-visible,
     @apply rounded-xl border border-line bg-surface p-5 shadow-[var(--shadow-card)];
   }
   .card-interactive {
-    @apply transition-all hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-[var(--shadow-lift)];
+    @apply transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-[var(--shadow-lift)];
   }
   .chip-offered {
     @apply inline-flex max-w-full min-w-0 items-center wrap-anywhere rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200;
@@ -397,7 +397,7 @@ textarea:focus-visible,
 
   /* Entrance animation (disabled under reduced motion, below). */
   .animate-fade-up {
-    animation: fade-up 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: fade-up 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   /* Route change: a short, quiet entrance so moving between pages reads as a
@@ -460,7 +460,7 @@ textarea:focus-visible,
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -492,21 +492,15 @@ textarea:focus-visible,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
+  html:focus-within {
     scroll-behavior: auto;
   }
-  a,
-  button,
-  .skeleton,
-  .animate-fade-up,
-  .animate-badge-pop,
-  .page-enter,
-  .card-interactive {
-    transition: none;
-    animation: none;
-  }
-  a:active,
-  button:active {
-    transform: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
