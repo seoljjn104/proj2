@@ -40,9 +40,11 @@ const PAGE_SIZE = 60;
 function ProfileDetailPanel({
   profile,
   onClose,
+  onPropose,
 }: {
   profile: MarketplaceProfile | null;
   onClose: () => void;
+  onPropose: (profile: MarketplaceProfile) => void;
 }) {
   const online = useIsOnline(profile?.profile_id);
   if (!profile) return null;
@@ -146,13 +148,13 @@ function ProfileDetailPanel({
 
       <div className="mt-auto pt-4 border-t border-line">
         <p className="mb-3 text-sm text-slate-600">
-          <span className="font-medium text-amber-700">⚡ Viewing their grid</span> &mdash; You&apos;re seeing
+          <span className="font-medium text-amber-700">Viewing their grid</span> &mdash; You&apos;re seeing{" "}
           {profile.name ?? "this person"}&apos;s skills.
         </p>
         {profile.offered.length > 0 && (
           <button
             type="button"
-            onClick={() => {}}
+            onClick={() => onPropose(profile)}
             className="btn-primary w-full"
           >
             Propose a session
@@ -266,7 +268,7 @@ export default function MarketplaceFeed() {
     onlyDirect;
 
   return (
-    <PageShell rail={selectedProfile ? <ProfileDetailPanel profile={selectedProfile} onClose={() => setSelectedProfile(null)} /> : undefined}>
+    <PageShell rail={selectedProfile ? <ProfileDetailPanel profile={selectedProfile} onClose={() => setSelectedProfile(null)} onPropose={(p) => { setSelectedProfile(null); setProposing(p); }} /> : undefined}>
       <PageHeader
         eyebrow="Skill exchange"
         title="Marketplace"
@@ -466,7 +468,7 @@ export default function MarketplaceFeed() {
                 disabled={loadingMore}
                 onClick={() => void load(filters, profiles.length)}
               >
-                {loadingMore ? "Loading…" : "Load more members"}
+                {loadingMore ? "Loading..." : "Load more members"}
               </button>
             </div>
           )}

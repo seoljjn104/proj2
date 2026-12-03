@@ -88,7 +88,7 @@ export default function LoginForm({ next, onSwitch }: Props) {
             id="password"
             required
             autoComplete="current-password"
-            placeholder="••••••••"
+            placeholder="Enter your password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
@@ -97,7 +97,7 @@ export default function LoginForm({ next, onSwitch }: Props) {
         {error && <Alert>{error}</Alert>}
 
         <button type="submit" className="btn-primary w-full" disabled={busy} aria-busy={busy}>
-          {busy ? "Signing in…" : "Sign in"}
+          {busy ? "Signing in..." : "Sign in"}
         </button>
       </form>
 
@@ -199,7 +199,7 @@ function ResetForm({
         {error && <Alert>{error}</Alert>}
 
         <button type="submit" className="btn-primary w-full" disabled={busy} aria-busy={busy}>
-          {busy ? "Sending…" : "Send reset link"}
+          {busy ? "Sending..." : "Send reset link"}
         </button>
       </form>
 

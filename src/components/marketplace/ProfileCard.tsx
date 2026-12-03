@@ -118,7 +118,10 @@ export default function ProfileCard({ profile, onPropose, onClick }: Props) {
         {profile.offered.length > 0 ? (
           <button
             type="button"
-            onClick={() => onPropose(profile)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onPropose(profile);
+            }}
             className="btn-primary w-full sm:w-auto"
           >
             Propose a session

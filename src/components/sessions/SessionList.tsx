@@ -237,12 +237,10 @@ export default function SessionList() {
                       {formatSlot(session.scheduled_at)}
                     </span>
                     <span aria-hidden className="mx-1.5 text-slate-300">
-                      ·
-                    </span>
+                      ·                    </span>
                     {session.duration_minutes} min
                     <span aria-hidden className="mx-1.5 text-slate-300">
-                      ·
-                    </span>
+                      ·                    </span>
                     {session.requester_id === partnerId
                       ? "they proposed"
                       : "you proposed"}

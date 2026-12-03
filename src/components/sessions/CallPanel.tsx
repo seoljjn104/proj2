@@ -319,7 +319,7 @@ function ChatTab({
         role="log"
         aria-live="polite"
         aria-label="Session chat messages"
-        className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pb-3"
+        className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pb-3 scrollbar-thin"
       >
         {loading && <div className="skeleton h-20 rounded-xl" aria-busy="true" />}
         {!loading && hasMore && (

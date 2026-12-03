@@ -298,7 +298,7 @@ textarea:focus-visible,
   }
   .input:focus {
     border-color: var(--gg-brand);
-    box-shadow: 0 0 0 3px rgb(14 107 98 / 0.16);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--gg-brand) 18%, transparent);
   }
   .input:disabled {
     background: var(--gg-surface-2);
@@ -421,9 +421,24 @@ textarea:focus-visible,
 
   .modal-backdrop {
     @apply fixed inset-0 z-50 overflow-y-auto bg-black/45 p-4;
+    backdrop-filter: blur(4px);
   }
   .modal-panel {
     @apply mx-auto my-auto w-full max-w-md motion-safe:animate-[modal-in_180ms_ease-out];
+  }
+
+  /* Subtle scrollbar for desktop panels. */
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--gg-line-strong) transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: var(--gg-line-strong);
+    border-radius: 999px;
   }
 }
 

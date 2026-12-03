@@ -69,12 +69,12 @@ export default function TopBar() {
           <Link
             href="/marketplace"
             aria-label="Search skills"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-ink2 transition-colors hover:text-ink lg:hidden"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-ink2 transition-colors hover:text-ink lg:hidden"
           >
             <SearchIcon className="h-[18px] w-[18px]" aria-hidden="true" />
           </Link>
           <NotificationsMenu />
-          <ThemeToggle className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-ink2 transition-colors hover:border-slate-300 hover:text-ink" />
+          <ThemeToggle className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-ink2 transition-colors hover:border-slate-300 hover:text-ink" />
           <AccountMenu compact placement="bottom" align="right" />
         </div>
       </div>

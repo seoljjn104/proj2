@@ -136,12 +136,10 @@ export default function SessionChat({ sessionId }: Props) {
                   {formatSlot(session.scheduled_at)}
                 </span>
                 <span aria-hidden className="mx-1.5 text-slate-300">
-                  ·
-                </span>
+                  ·                </span>
                 {session.duration_minutes} min
                 <span aria-hidden className="mx-1.5 text-slate-300">
-                  ·
-                </span>
+                  ·                </span>
                 {isRequester ? "you proposed" : "they proposed"}
               </p>
               <p className="mt-1 text-xs text-slate-500">
@@ -201,7 +199,7 @@ export default function SessionChat({ sessionId }: Props) {
           role="log"
           aria-live="polite"
           aria-label="Session chat messages"
-          className="flex-1 space-y-3 overflow-y-auto px-5 py-4"
+          className="flex-1 space-y-3 overflow-y-auto px-5 py-4 scrollbar-thin"
         >
           {hasMore && (
             <div className="flex justify-center pb-1">
@@ -272,7 +270,7 @@ export default function SessionChat({ sessionId }: Props) {
         >
           <input
             className="input flex-1"
-            placeholder="Write a message…"
+            placeholder="Write a message..."
             value={text}
             onChange={(e) => setText(e.target.value)}
             maxLength={2000}
@@ -284,7 +282,7 @@ export default function SessionChat({ sessionId }: Props) {
             disabled={sending || !text.trim()}
             aria-busy={sending}
           >
-            {sending ? "Sending…" : "Send"}
+            {sending ? "Sending..." : "Send"}
           </button>
         </form>
         {chatError && (

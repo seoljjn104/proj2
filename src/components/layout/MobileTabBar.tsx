@@ -37,10 +37,13 @@ export default function MobileTabBar() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-[56px] flex-col items-center justify-center gap-1 py-1.5 text-[10px] font-semibold transition-colors ${
+                className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 py-1.5 text-[10px] font-semibold transition-colors ${
                   active ? "text-teal-700" : "text-ink3 hover:text-ink2"
                 }`}
               >
+                {active && (
+                  <span aria-hidden className="absolute top-1 h-1 w-6 rounded-full bg-teal-700" />
+                )}
                 <Icon className="h-[21px] w-[21px]" aria-hidden="true" />
                 {label}
               </Link>
