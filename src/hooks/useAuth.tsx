@@ -220,6 +220,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
 
       if (error) return { error: friendlyAuthError(error.message), needsConfirmation: false };
+
+      // When email confirmations are enabled, Supabase can return an obfuscated
+      // success for an already-registered email. An empty identities array means
+      // the address is already in use.
+      if (data.user?.identities?.length === 0) {
+        return {
+          error: "An account with this email already exists.",
+          needsConfirmation: false,
+        };
+      }
+
       // Register the new session if confirmed immediately
       const sessionId = authSessionId(data.session);
       if (data.session?.user?.id && sessionId) {
