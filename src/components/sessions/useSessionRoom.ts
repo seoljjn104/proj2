@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import type { ProfileDirectory, Session } from "@/types/database";
@@ -38,10 +38,16 @@ export function useSessionRoom(sessionId: string): SessionRoomData {
   const [learnSkill, setLearnSkill] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
+  /**
+   * Once the room has data, a re-fetch must not put it back into `loading`:
+   * CallRoom renders its "Joining the room…" screen while loading, which
+   * unmounts MeetingRoom and drops the live Jitsi call. Initial load only.
+   */
+  const loadedOnce = useRef(false);
 
   const load = useCallback(async () => {
     if (!user) return;
-    setLoading(true);
+    if (!loadedOnce.current) setLoading(true);
     const { data } = await supabase
       .from("sessions")
       .select("*")
@@ -49,6 +55,7 @@ export function useSessionRoom(sessionId: string): SessionRoomData {
       .maybeSingle();
 
     const loaded = data as Session | null;
+    loadedOnce.current = true;
     if (!loaded) {
       setMissing(true);
       setLoading(false);

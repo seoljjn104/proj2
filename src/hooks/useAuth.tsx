@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -60,6 +61,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  /**
+   * The signed-in user's id, as React last saw it. supabase-js re-emits
+   * `SIGNED_IN` every time the tab regains focus (`_recoverAndRefresh`), even
+   * when the session did not change — so the event alone cannot be treated as
+   * a state change. Comparing ids keeps `user` (and `profile`) referentially
+   * stable, which matters because most data hooks list `user` in their effect
+   * dependencies.
+   */
+  const userIdRef = useRef<string | null>(null);
 
   const loadProfile = useCallback(
     async (uid: string) => {
@@ -82,6 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } = await supabase.auth.getSession();
       if (cancelled) return;
       const u = session?.user ?? null;
+      userIdRef.current = u?.id ?? null;
       setUser(u);
       if (u) await loadProfile(u.id);
       if (!cancelled) setLoading(false);
@@ -91,6 +102,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       const u = session?.user ?? null;
+      const nextId = u?.id ?? null;
+
+      // A focus/visibility event re-emits the session it already had. Bail
+      // before touching state: a fresh `user` object would invalidate every
+      // `useEffect([user])` in the app, refetching feeds and remounting the
+      // call room. Only a real change of signed-in user is a state change.
+      if (nextId === userIdRef.current) {
+        if (!nextId) setLoading(false);
+        return;
+      }
+
+      userIdRef.current = nextId;
       setUser(u);
       if (u) {
         void loadProfile(u.id);
