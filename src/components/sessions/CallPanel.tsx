@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { SessionTodos } from "./useSessionTodos";
 import { MAX_TODO_LEN } from "./useSessionTodos";
 import { useSessionMessages } from "@/components/chat/useSessionMessages";
-import { useSessionRoom } from "./useSessionRoom";
 import Alert from "@/components/ui/Alert";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -225,10 +224,12 @@ function TodoTab({
 
 function ChatTab({
   sessionId,
+  partnerName,
   visible,
   onUnreadChange,
 }: {
   sessionId: string;
+  partnerName: string;
   visible: boolean;
   onUnreadChange?: (n: number) => void;
 }) {
@@ -241,7 +242,6 @@ function ChatTab({
   const [unseen, setUnseen] = useState(0);
   const seenCountRef = useRef(0);
   const { user } = useAuth();
-  const { partner } = useSessionRoom(sessionId);
 
   const scrollToBottom = (behavior: ScrollBehavior) => {
     requestAnimationFrame(() => {
@@ -297,7 +297,7 @@ function ChatTab({
     }
   }
 
-  const partnerName = partner?.name ?? "Them";
+  const partnerLabel = partnerName || "Them";
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -331,7 +331,7 @@ function ChatTab({
               >
                 {!mine && (
                   <p className="mb-1 text-[11px] font-semibold text-[#cbc2ad]">
-                    {partnerName}
+                    {partnerLabel}
                   </p>
                 )}
                 <p className="whitespace-pre-wrap break-words">{m.content}</p>
@@ -607,6 +607,7 @@ export default function CallPanel({
           <div className={tab === "chat" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
             <ChatTab
               sessionId={sessionId}
+              partnerName={partnerName}
               visible={open && tab === "chat"}
               onUnreadChange={onChatSeen}
             />
