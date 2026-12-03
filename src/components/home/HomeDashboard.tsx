@@ -418,13 +418,18 @@ export default function HomeDashboard() {
         <section className="mb-8">
           <SectionLabel dot="bg-amber-500">Waiting on you</SectionLabel>
           <div className="space-y-3">
-            {incoming.slice(0, 2).map(({ session, partnerName, partnerAvatar }) => (
+            {incoming.slice(0, 2).map(({ session, partnerId, partnerName, partnerAvatar }) => (
               <article
                 key={session.id}
                 className="rounded-xl border border-line border-l-[3px] border-l-amber-500 bg-surface p-5 shadow-[var(--shadow-card)]"
               >
                 <div className="flex items-center gap-3">
-                  <Avatar name={partnerName} src={partnerAvatar} size="lg" />
+                  <Avatar
+                    name={partnerName}
+                    src={partnerAvatar}
+                    size="lg"
+                    userId={partnerId}
+                  />
                   <div className="min-w-0">
                     <p className="font-semibold text-ink">
                       {partnerName} wants to swap
@@ -524,7 +529,13 @@ export default function HomeDashboard() {
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {freshMatches.map((m) => (
               <article key={m.partner_id} className="flex flex-col rounded-xl border border-line bg-surface p-4">
-                <Avatar name={m.partner_name} src={m.partner_avatar_url} size="lg" className="mb-3" />
+                <Avatar
+                  name={m.partner_name}
+                  src={m.partner_avatar_url}
+                  size="lg"
+                  className="mb-3"
+                  userId={m.partner_id}
+                />
                 <p className="font-semibold text-ink">
                   {m.partner_name ?? "Member"}
                 </p>

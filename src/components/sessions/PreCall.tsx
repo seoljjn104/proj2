@@ -338,9 +338,6 @@ export default function PreCall({ sessionId }: { sessionId: string }) {
       </div>
 
       <div className="mt-6 flex flex-wrap justify-end gap-3">
-        <button type="button" className="btn-secondary" onClick={() => join(false)}>
-          Join with camera off
-        </button>
         <button type="button" className="btn-primary" onClick={() => join(true)}>
           Join now
         </button>

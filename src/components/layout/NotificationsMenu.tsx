@@ -1,11 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { useNotifications } from "@/hooks/useNotifications";
 import { useAuth } from "@/hooks/useAuth";
-import type { Notification, NotificationKind } from "@/types/database";
+import type { NotificationKind } from "@/types/database";
 import { CheckCircleIcon, NotificationsIcon } from "./icons";
 
 function relTime(iso: string): string {
@@ -29,54 +28,18 @@ const KIND_STYLE: Record<NotificationKind, string> = {
 };
 
 /**
- * Top-bar bell. Shows the unread count and opens a compact panel of the latest
- * events. The full list lives at /notifications; this is the glance.
+ * Top-bar bell. The count and the list come from `useNotifications`, which
+ * holds one Realtime subscription for the whole signed-in shell — so an
+ * accepted proposal updates the badge without a navigation.
  */
 export default function NotificationsMenu() {
-  const supabase = createClient();
   const { user, loading } = useAuth();
-  const pathname = usePathname();
-  const [unread, setUnread] = useState(0);
-  const [items, setItems] = useState<Notification[]>([]);
+  const { items, unread, flashId, markAllRead } = useNotifications();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
-  const refreshCount = useCallback(async () => {
-    if (!user) {
-      setUnread(0);
-      return;
-    }
-    const { count } = await supabase
-      .from("notifications")
-      .select("*", { count: "exact", head: true })
-      .is("read_at", null);
-    setUnread(count ?? 0);
-  }, [supabase, user]);
-
-  const loadItems = useCallback(async () => {
-    if (!user) return;
-    const { data } = await supabase
-      .from("notifications")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(6);
-    setItems((data as Notification[]) ?? []);
-  }, [supabase, user]);
-
-  useEffect(() => {
-    if (loading) return;
-    void refreshCount();
-  }, [loading, refreshCount, pathname]);
-
-  useEffect(() => {
-    if (!user) return;
-    const id = window.setInterval(() => void refreshCount(), 60000);
-    return () => window.clearInterval(id);
-  }, [user, refreshCount]);
-
   useEffect(() => {
     if (!open) return;
-    void loadItems();
     function onPointerDown(e: PointerEvent) {
       if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
     }
@@ -89,21 +52,11 @@ export default function NotificationsMenu() {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [open, loadItems]);
-
-  async function markAllRead() {
-    if (!user) return;
-    await supabase
-      .from("notifications")
-      .update({ read_at: new Date().toISOString() })
-      .is("read_at", null);
-    setUnread(0);
-    setItems((prev) =>
-      prev.map((n) => ({ ...n, read_at: n.read_at ?? new Date().toISOString() })),
-    );
-  }
+  }, [open]);
 
   if (loading || !user) return null;
+
+  const latest = items.slice(0, 6);
 
   return (
     <div ref={wrapRef} className="relative">
@@ -118,14 +71,17 @@ export default function NotificationsMenu() {
       >
         <NotificationsIcon className="h-[18px] w-[18px]" aria-hidden="true" />
         {unread > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold tabular-nums text-onbrand ring-2 ring-paper">
+          <span
+            key={unread}
+            className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold tabular-nums text-onbrand ring-2 ring-paper animate-badge-pop"
+          >
             {unread > 9 ? "9+" : unread}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-[340px] overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow-panel)]">
+        <div className="absolute right-0 top-full z-50 mt-2 w-[min(340px,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow-panel)]">
           <div className="flex items-center justify-between border-b border-line2 px-4 py-3">
             <p className="text-sm font-semibold text-ink">Notifications</p>
             {unread > 0 && (
@@ -139,13 +95,13 @@ export default function NotificationsMenu() {
             )}
           </div>
 
-          {items.length === 0 ? (
+          {latest.length === 0 ? (
             <p className="px-4 py-8 text-center text-sm text-ink3">
               You&apos;re all caught up.
             </p>
           ) : (
             <ul className="max-h-[60vh] overflow-y-auto py-1">
-              {items.map((n) => {
+              {latest.map((n) => {
                 const body = (
                   <>
                     <span
@@ -173,13 +129,16 @@ export default function NotificationsMenu() {
                     )}
                   </>
                 );
+                const fresh = flashId === n.id;
                 return (
-                  <li key={n.id}>
+                  <li key={n.id} className={fresh ? "animate-fade-up" : undefined}>
                     {n.session_id ? (
                       <Link
                         href={`/sessions/${n.session_id}`}
                         onClick={() => setOpen(false)}
-                        className="flex gap-3 px-4 py-2.5 transition-colors hover:bg-slate-50"
+                        className={`flex gap-3 px-4 py-2.5 transition-colors hover:bg-slate-50 ${
+                          fresh ? "bg-teal-50/50" : ""
+                        }`}
                       >
                         {body}
                       </Link>

@@ -17,6 +17,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import Alert from "@/components/ui/Alert";
 import EmptyState from "@/components/ui/EmptyState";
 import Avatar from "@/components/ui/Avatar";
+import { useIsOnline } from "@/hooks/usePresence";
 
 interface Filters {
   search: string;
@@ -43,6 +44,7 @@ function ProfileDetailPanel({
   profile: MarketplaceProfile | null;
   onClose: () => void;
 }) {
+  const online = useIsOnline(profile?.profile_id);
   if (!profile) return null;
 
   const FORMAT_LABEL: Record<SessionFormat, string> = {
@@ -68,7 +70,12 @@ function ProfileDetailPanel({
       </div>
 
       <div className="flex items-center gap-4">
-        <Avatar name={profile.name} src={profile.avatar_url} size="lg" />
+        <Avatar
+          name={profile.name}
+          src={profile.avatar_url}
+          size="lg"
+          userId={profile.profile_id}
+        />
         <div className="min-w-0 flex-1">
           <h3 className="break-words font-semibold text-slate-900" title={profile.name ?? "Unnamed user"}>
             {profile.name ?? "Unnamed user"}
@@ -79,6 +86,15 @@ function ProfileDetailPanel({
               title={profile.headline}
             >
               {profile.headline}
+            </p>
+          )}
+          {online !== null && (
+            <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-slate-500">
+              <span
+                aria-hidden
+                className={`h-1.5 w-1.5 rounded-full ${online ? "bg-emerald-500" : "bg-slate-300"}`}
+              />
+              {online ? "Active now" : "Offline"}
             </p>
           )}
           <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-slate-500">

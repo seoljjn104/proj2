@@ -44,6 +44,32 @@ async function loadOfferedSkills(
  * skills are optional; when set they are validated against both members'
  * skill lists on the server.
  */
+function toLocalDateTimeInput(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function quickSlots(): { label: string; value: string }[] {
+  const now = new Date();
+  const inHour = new Date(now.getTime() + 60 * 60 * 1000);
+  inHour.setMinutes(0, 0, 0);
+  if (inHour <= now) inHour.setHours(inHour.getHours() + 1);
+
+  const tomorrow10 = new Date(now);
+  tomorrow10.setDate(now.getDate() + 1);
+  tomorrow10.setHours(10, 0, 0, 0);
+
+  const tomorrow18 = new Date(now);
+  tomorrow18.setDate(now.getDate() + 1);
+  tomorrow18.setHours(18, 0, 0, 0);
+
+  return [
+    { label: "In 1 hour", value: toLocalDateTimeInput(new Date(now.getTime() + 60 * 60 * 1000)) },
+    { label: "Tomorrow 10:00", value: toLocalDateTimeInput(tomorrow10) },
+    { label: "Tomorrow 18:00", value: toLocalDateTimeInput(tomorrow18) },
+  ].filter((s) => s.value >= toLocalDateTimeInput(now));
+}
+
 export default function ProposeSessionModal({ provider, onClose }: Props) {
   const supabase = createClient();
   const router = useRouter();
@@ -172,13 +198,26 @@ export default function ProposeSessionModal({ provider, onClose }: Props) {
                 ref={firstFieldRef}
                 type="datetime-local"
                 required
+                min={toLocalDateTimeInput(new Date())}
                 className="input"
                 value={when}
                 onChange={(e) => setWhen(e.target.value)}
                 aria-describedby="when-help"
               />
+              <div className="mt-2 flex flex-wrap gap-2">
+                {quickSlots().map((slot) => (
+                  <button
+                    key={slot.label}
+                    type="button"
+                    onClick={() => setWhen(slot.value)}
+                    className="rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink2 transition-colors hover:border-slate-300 hover:text-ink"
+                  >
+                    {slot.label}
+                  </button>
+                ))}
+              </div>
               <p id="when-help" className="mt-1 text-xs text-slate-500">
-                Shown in your local time.
+                Shown in your local time ({Intl.DateTimeFormat().resolvedOptions().timeZone}).
               </p>
             </div>
 

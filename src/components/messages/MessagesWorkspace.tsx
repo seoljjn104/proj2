@@ -228,7 +228,12 @@ export default function MessagesWorkspace() {
                       active ? "bg-surface shadow-[var(--shadow-card)]" : "hover:bg-surface/70"
                     }`}
                   >
-                    <Avatar name={t.partnerName} src={t.partnerAvatar} size="md" />
+                    <Avatar
+                      name={t.partnerName}
+                      src={t.partnerAvatar}
+                      size="md"
+                      userId={t.partnerId}
+                    />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
                         <span className="truncate text-sm font-semibold text-ink">

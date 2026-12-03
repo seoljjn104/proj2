@@ -70,7 +70,7 @@ export default function ProfileCard({ profile, onPropose, onClick }: Props) {
       onKeyDown={onClick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); }} : undefined}
     >
       <div className="flex flex-wrap items-center gap-3">
-        <Avatar name={profile.name} src={profile.avatar_url} size="lg" />
+        <Avatar name={profile.name} src={profile.avatar_url} size="lg" userId={profile.profile_id} />
         <div className="min-w-0 flex-1 basis-20">
           <h2
             className="line-clamp-2 break-words font-semibold text-slate-900"

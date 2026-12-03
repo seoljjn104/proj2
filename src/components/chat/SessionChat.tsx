@@ -108,7 +108,7 @@ export default function SessionChat({ sessionId }: Props) {
                 {swapTitle ?? `Session with ${partnerName}`}
               </h1>
               <div className="mt-2 flex flex-wrap items-center gap-3">
-                <Avatar name={partnerName} src={partner?.avatar_url} size="sm" />
+                <Avatar name={partnerName} src={partner?.avatar_url} size="sm" userId={partner?.id} />
                 <span className="text-sm font-medium text-slate-700">
                   With {partnerName}
                 </span>

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { authSessionId } from "./session";
 
 const PROTECTED_PREFIXES = [
   "/home",
@@ -54,13 +55,14 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getSession();
 
   const user = session?.user ?? null;
-  const refreshToken = session?.refresh_token ?? null;
+  const sessionId = authSessionId(session);
 
-  // Single-session enforcement: if we have a refresh token, check if it was revoked.
-  if (user && refreshToken) {
+  // Single-session enforcement: the JWT's stable `session_id` claim, not the
+  // refresh token, which Supabase rotates on every refresh.
+  if (user && sessionId) {
     const { data: isValid } = await supabase.rpc("is_session_valid", {
       p_user_id: user.id,
-      p_session_id: refreshToken,
+      p_session_id: sessionId,
     });
     if (isValid === false) {
       // Session was revoked — clear auth cookies and redirect to login.

@@ -206,7 +206,7 @@ export default function SessionList() {
                 href={`/sessions/${session.id}`}
                 className="card card-interactive group flex flex-wrap items-start gap-3 sm:gap-4"
               >
-                <Avatar name={partnerName} src={partnerAvatar} size="md" />
+                <Avatar name={partnerName} src={partnerAvatar} size="md" userId={partnerId} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p

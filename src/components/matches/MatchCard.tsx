@@ -64,7 +64,12 @@ export default function MatchCard({ match, onPropose }: Props) {
   return (
     <div className="card card-interactive relative flex flex-col gap-4 border-amber-200 hover:border-amber-300">
       <div className="flex flex-wrap items-center gap-3">
-        <Avatar name={match.partner_name} src={match.partner_avatar_url} size="lg" />
+        <Avatar
+          name={match.partner_name}
+          src={match.partner_avatar_url}
+          size="lg"
+          userId={match.partner_id}
+        />
         <div className="min-w-0 flex-1 basis-20">
           <h2
             className="line-clamp-2 break-words font-semibold text-slate-900"

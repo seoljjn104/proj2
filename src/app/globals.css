@@ -413,6 +413,12 @@ textarea:focus-visible,
     animation: skeleton-pulse 1.4s ease-in-out infinite;
   }
 
+  /* The unread count when a notification arrives: a single quiet pulse, not a
+     loop, so the bell reads as "something happened" without nagging. */
+  .animate-badge-pop {
+    animation: badge-pop 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
   .modal-backdrop {
     @apply fixed inset-0 z-50 overflow-y-auto bg-black/45 p-4;
   }
@@ -473,6 +479,18 @@ textarea:focus-visible,
   }
 }
 
+@keyframes badge-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  55% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -481,6 +499,7 @@ textarea:focus-visible,
   button,
   .skeleton,
   .animate-fade-up,
+  .animate-badge-pop,
   .page-enter,
   .card-interactive {
     transition: none;

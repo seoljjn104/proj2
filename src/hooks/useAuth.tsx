@@ -12,6 +12,7 @@ import {
 } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
+import { authSessionId } from "@/lib/supabase/session";
 import { isAllowedEmailDomain, allowedDomainsHint } from "@/lib/email-domains";
 import type { Profile } from "@/types/database";
 
@@ -137,10 +138,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session?.refresh_token) return;
+      const sessionId = authSessionId(session);
+      if (!sessionId) return;
       const { data: isValid } = await supabase.rpc("is_session_valid", {
         p_user_id: user.id,
-        p_session_id: session.refresh_token,
+        p_session_id: sessionId,
       });
       if (isValid === false) {
         await supabase.auth.signOut();
@@ -168,11 +170,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           ? "Invalid email or password."
           : friendlyAuthError(error.message);
       }
-      // Register this session, revoking any existing sessions for this user
-      if (data.session?.user?.id && data.session.refresh_token) {
+      // Register this session, revoking any existing sessions for this user.
+      // The JWT `session_id` claim is stable across refresh-token rotation;
+      // the refresh token itself is not.
+      const sessionId = authSessionId(data.session);
+      if (data.session?.user?.id && sessionId) {
         await supabase.rpc("register_user_session", {
           p_user_id: data.session.user.id,
-          p_session_id: data.session.refresh_token,
+          p_session_id: sessionId,
           p_user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
         });
       }
@@ -216,10 +221,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (error) return { error: friendlyAuthError(error.message), needsConfirmation: false };
       // Register the new session if confirmed immediately
-      if (data.session?.user?.id && data.session.refresh_token) {
+      const sessionId = authSessionId(data.session);
+      if (data.session?.user?.id && sessionId) {
         await supabase.rpc("register_user_session", {
           p_user_id: data.session.user.id,
-          p_session_id: data.session.refresh_token,
+          p_session_id: sessionId,
           p_user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
         });
       }
@@ -232,10 +238,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const {
       data: { session },
     } = await supabase.auth.getSession();
-    if (session?.user?.id && session.refresh_token) {
+    const sessionId = authSessionId(session);
+    if (session?.user?.id && sessionId) {
       await supabase.rpc("revoke_user_session", {
         p_user_id: session.user.id,
-        p_session_id: session.refresh_token,
+        p_session_id: sessionId,
       });
     }
     await supabase.auth.signOut();

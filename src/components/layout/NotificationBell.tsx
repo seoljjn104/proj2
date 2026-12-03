@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useNotifications } from "@/hooks/useNotifications";
 import NavItem from "./NavItem";
 import { NotificationsIcon } from "./icons";
 
@@ -13,37 +12,16 @@ interface Props {
 }
 
 /**
- * Navigation row for /notifications with an unread count. Polls on mount and
- * whenever the route changes (notifications are polled, not realtime).
+ * Navigation row for /notifications. The count comes from the shared
+ * notifications store, which already listens to Realtime — no polling and no
+ * query on every route change.
  */
 export default function NotificationBell({ collapsed = false, onNavigate }: Props) {
-  const supabase = createClient();
   const { user, loading } = useAuth();
+  const { unread } = useNotifications();
   const pathname = usePathname();
-  const [unread, setUnread] = useState(0);
 
-  const refresh = useCallback(async () => {
-    if (!user) {
-      setUnread(0);
-      return;
-    }
-    const { count } = await supabase
-      .from("notifications")
-      .select("*", { count: "exact", head: true })
-      .is("read_at", null);
-    setUnread(count ?? 0);
-  }, [supabase, user]);
-
-  useEffect(() => {
-    if (loading) return;
-    void refresh();
-  }, [loading, refresh, pathname]);
-
-  useEffect(() => {
-    if (!user) return;
-    const id = window.setInterval(() => void refresh(), 60000);
-    return () => window.clearInterval(id);
-  }, [user, refresh]);
+  if (loading || !user) return null;
 
   const badge =
     unread > 0 ? (

@@ -10,7 +10,6 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   HandIcon,
   PenIcon,
-  PhoneOffIcon,
   ScreenShareIcon,
 } from "@/components/layout/icons";
 
@@ -63,7 +62,9 @@ interface Props {
   sharing: boolean;
   onShare: () => void;
   onSketch: () => void;
-  onLeave: () => void;
+  /** Unread chat messages while the chat tab is not visible. */
+  chatUnread?: number;
+  onChatSeen?: (n: number) => void;
 }
 
 /** A labelled round-ish chip used for the extra call controls. */
@@ -222,23 +223,78 @@ function TodoTab({
   );
 }
 
-function ChatTab({ sessionId }: { sessionId: string }) {
+function ChatTab({
+  sessionId,
+  visible,
+  onUnreadChange,
+}: {
+  sessionId: string;
+  visible: boolean;
+  onUnreadChange?: (n: number) => void;
+}) {
   const { messages, loading, error, sending, send } =
     useSessionMessages(sessionId);
   const [text, setText] = useState("");
+  const listRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const [stuckToBottom, setStuckToBottom] = useState(true);
+  const [unseen, setUnseen] = useState(0);
+  const seenCountRef = useRef(0);
   const { user } = useAuth();
   const { partner } = useSessionRoom(sessionId);
 
+  const scrollToBottom = (behavior: ScrollBehavior) => {
+    requestAnimationFrame(() => {
+      bottomRef.current?.scrollIntoView({ behavior, block: "end" });
+    });
+  };
+
+  const initializedRef = useRef(false);
+
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "auto" });
-  }, [messages]);
+    if (loading) return;
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      seenCountRef.current = messages.length;
+      setUnseen(0);
+      onUnreadChange?.(0);
+      if (visible) scrollToBottom("auto");
+      return;
+    }
+    if (visible && stuckToBottom) {
+      scrollToBottom("auto");
+      seenCountRef.current = messages.length;
+      setUnseen(0);
+      onUnreadChange?.(0);
+      return;
+    }
+    const delta = Math.max(0, messages.length - seenCountRef.current);
+    setUnseen(delta);
+    onUnreadChange?.(delta);
+  }, [messages.length, loading, visible, stuckToBottom, onUnreadChange]);
+
+  function onScroll() {
+    const el = listRef.current;
+    if (!el) return;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 72;
+    setStuckToBottom(nearBottom);
+    if (nearBottom) {
+      seenCountRef.current = messages.length;
+      setUnseen(0);
+      onUnreadChange?.(0);
+    }
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (!text.trim()) return;
     const ok = await send(text);
-    if (ok) setText("");
+    if (ok) {
+      setText("");
+      seenCountRef.current = messages.length + 1;
+      setStuckToBottom(true);
+      requestAnimationFrame(() => scrollToBottom("smooth"));
+    }
   }
 
   const partnerName = partner?.name ?? "Them";
@@ -246,6 +302,8 @@ function ChatTab({ sessionId }: { sessionId: string }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div
+        ref={listRef}
+        onScroll={onScroll}
         role="log"
         aria-live="polite"
         aria-label="Session chat messages"
@@ -289,11 +347,8 @@ function ChatTab({ sessionId }: { sessionId: string }) {
                     })}
                   </span>
                   {mine && (
-                    <span>
-                      {m.read_at ? "· Read" : "· Sent"}
-                    </span>
+                    <span>{m.read_at ? "· Read" : "· Sent"}</span>
                   )}
-                  {!mine && m.read_at && <span>· Read</span>}
                 </p>
               </div>
             </div>
@@ -301,6 +356,24 @@ function ChatTab({ sessionId }: { sessionId: string }) {
         })}
         <div ref={bottomRef} />
       </div>
+
+      {unseen > 0 && !stuckToBottom && (
+        <div className="flex justify-center pb-2">
+          <button
+            type="button"
+            onClick={() => {
+              setStuckToBottom(true);
+              seenCountRef.current = messages.length;
+              setUnseen(0);
+              onUnreadChange?.(0);
+              scrollToBottom("smooth");
+            }}
+            className="rounded-full border border-teal-400/40 bg-teal-400/15 px-3 py-1.5 text-xs font-semibold text-teal-100 transition-colors hover:bg-teal-400/25"
+          >
+            {unseen} new message{unseen === 1 ? "" : "s"}
+          </button>
+        </div>
+      )}
 
       <form onSubmit={onSubmit} className="flex gap-2 border-t border-white/10 pt-3">
         <label htmlFor="call-chat-input" className="sr-only">
@@ -366,11 +439,9 @@ function LayoutGlyph({ id }: { id: CallLayout }) {
 function SettingsTab({
   layout,
   onLayout,
-  onLeave,
 }: {
   layout: CallLayout;
   onLayout: (layout: CallLayout) => void;
-  onLeave: () => void;
 }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
@@ -420,13 +491,6 @@ function SettingsTab({
           })}
         </div>
       </fieldset>
-
-      <div className="mt-5 border-t border-white/10 pt-4">
-        <button type="button" onClick={onLeave} className="btn-danger w-full">
-          <PhoneOffIcon className="h-5 w-5" aria-hidden="true" />
-          Leave the call
-        </button>
-      </div>
     </div>
   );
 }
@@ -451,7 +515,8 @@ export default function CallPanel({
   sharing,
   onShare,
   onSketch,
-  onLeave,
+  chatUnread = 0,
+  onChatSeen,
 }: Props) {
   const panelRef = useRef<HTMLDivElement | null>(null);
 
@@ -502,24 +567,32 @@ export default function CallPanel({
           aria-label="Call panel sections"
           className="mt-4 flex shrink-0 gap-1 border-b border-white/10"
         >
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              id={`call-tab-${t.id}`}
-              aria-selected={tab === t.id}
-              aria-controls={`call-panel-${t.id}`}
-              onClick={() => onTab(t.id)}
-              className={`-mb-px rounded-t-lg border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors ${
-                tab === t.id
-                  ? "border-teal-400 text-[#EDE7DB]"
-                  : "border-transparent text-[#9c937f] hover:text-[#EDE7DB]"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+          {TABS.map((t) => {
+            const unread = t.id === "chat" ? chatUnread : 0;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                id={`call-tab-${t.id}`}
+                aria-selected={tab === t.id}
+                aria-controls={`call-panel-${t.id}`}
+                onClick={() => onTab(t.id)}
+                className={`-mb-px inline-flex items-center gap-1.5 rounded-t-lg border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                  tab === t.id
+                    ? "border-teal-400 text-[#EDE7DB]"
+                    : "border-transparent text-[#9c937f] hover:text-[#EDE7DB]"
+                }`}
+              >
+                {t.label}
+                {unread > 0 && (
+                  <span className="inline-flex min-w-[1.1rem] items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-[#12100b]">
+                    {unread > 9 ? "9+" : unread}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         <div
@@ -528,13 +601,19 @@ export default function CallPanel({
           aria-labelledby={`call-tab-${tab}`}
           className="flex min-h-0 flex-1 flex-col pt-4"
         >
-          {tab === "todo" && (
+          <div className={tab === "todo" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
             <TodoTab todos={todos} partnerName={partnerName} />
-          )}
-          {tab === "chat" && <ChatTab sessionId={sessionId} />}
-          {tab === "settings" && (
-            <SettingsTab layout={layout} onLayout={onLayout} onLeave={onLeave} />
-          )}
+          </div>
+          <div className={tab === "chat" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+            <ChatTab
+              sessionId={sessionId}
+              visible={open && tab === "chat"}
+              onUnreadChange={onChatSeen}
+            />
+          </div>
+          <div className={tab === "settings" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+            <SettingsTab layout={layout} onLayout={onLayout} />
+          </div>
         </div>
       </div>
     </>

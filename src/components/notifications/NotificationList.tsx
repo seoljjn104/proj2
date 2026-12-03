@@ -1,10 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
-import { friendlyDbError } from "@/lib/errors";
-import { useAuth } from "@/hooks/useAuth";
+import { useNotifications } from "@/hooks/useNotifications";
 import type { Notification, NotificationKind } from "@/types/database";
 import Alert from "@/components/ui/Alert";
 import EmptyState from "@/components/ui/EmptyState";
@@ -91,71 +89,23 @@ function KindIcon({ kind }: { kind: NotificationKind }) {
 }
 
 /**
- * In-app notifications. Rows are created by SECURITY DEFINER triggers
- * on sessions/reviews; the recipient can only read, mark read, or
- * delete their own.
+ * In-app notifications. Rows are created by SECURITY DEFINER triggers on
+ * sessions/reviews; the recipient can only read, mark read, or delete their
+ * own. Data and live updates come from the shared notifications store, so
+ * this page and the top-bar bell never disagree.
  */
 export default function NotificationList() {
-  const supabase = createClient();
-  const { user, loading: authLoading } = useAuth();
-  const [items, setItems] = useState<Notification[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { items, loading, error, flashId, markRead, markAllRead } =
+    useNotifications();
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    setError(null);
-    const { data, error: queryError } = await supabase
-      .from("notifications")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(100);
-    if (queryError) {
-      setError(friendlyDbError(queryError.message));
-      setItems([]);
-    } else {
-      setItems((data as Notification[]) ?? []);
-    }
-    setLoading(false);
-  }, [supabase, user]);
-
-  useEffect(() => {
-    if (!authLoading) void load();
-  }, [authLoading, load]);
-
-  async function markRead(id: number) {
-    setItems((prev) =>
-      prev.map((n) => (n.id === id && !n.read_at
-        ? { ...n, read_at: new Date().toISOString() }
-        : n)),
-    );
-    await supabase
-      .from("notifications")
-      .update({ read_at: new Date().toISOString() })
-      .eq("id", id)
-      .is("read_at", null);
-  }
-
-  async function markAllRead() {
-    if (!user) return;
+  async function onMarkAllRead() {
     setBusy(true);
-    const now = new Date().toISOString();
-    const { error: updateError } = await supabase
-      .from("notifications")
-      .update({ read_at: now })
-      .eq("user_id", user.id)
-      .is("read_at", null);
+    await markAllRead();
     setBusy(false);
-    if (updateError) {
-      setError(friendlyDbError(updateError.message));
-      return;
-    }
-    setItems((prev) => prev.map((n) => ({ ...n, read_at: n.read_at ?? now })));
   }
 
-  if (authLoading || loading) {
+  if (loading) {
     return (
       <div className="space-y-3" aria-busy="true">
         {Array.from({ length: 4 }).map((_, i) => (
@@ -169,13 +119,6 @@ export default function NotificationList() {
     return (
       <div>
         <Alert>{error}</Alert>
-        <button
-          type="button"
-          className="btn-secondary mt-3"
-          onClick={() => void load()}
-        >
-          Try again
-        </button>
       </div>
     );
   }
@@ -194,6 +137,7 @@ export default function NotificationList() {
 
   function renderRow(n: Notification) {
     const unreadNow = !n.read_at;
+    const fresh = flashId === n.id;
     const row = (
       <div className="flex items-start gap-3">
         <span
@@ -244,7 +188,7 @@ export default function NotificationList() {
     return (
       <li
         key={n.id}
-        className={`card group transition-colors ${
+        className={`card group transition-colors ${fresh ? "animate-fade-up border-teal-200" : ""} ${
           unreadNow ? "border-l-[3px] border-l-teal-500" : ""
         } ${n.session_id ? "hover:bg-slate-50" : ""}`}
       >
@@ -278,7 +222,7 @@ export default function NotificationList() {
             type="button"
             className="btn-secondary"
             disabled={busy}
-            onClick={() => void markAllRead()}
+            onClick={() => void onMarkAllRead()}
           >
             {busy ? "Updating…" : "Mark all as read"}
           </button>

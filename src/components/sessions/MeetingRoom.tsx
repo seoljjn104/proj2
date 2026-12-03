@@ -116,8 +116,15 @@ export default function MeetingRoom({
             // Never knock on a lobby: 1:1 rooms open the moment a participant
             // arrives, on both the embedded and the standalone page.
             enableLobby: false,
+            // Don't mirror the local preview — "this is how others see you".
+            // Jitsi only mirrors the self view; remote participants are already
+            // unmirrored. Our own draggable PiP is also rendered unmirrored.
+            disableLocalVideoFlip: true,
             ...(headless
               ? {
+                  // We render our own draggable self-view; hide Jitsi's so the
+                  // local tile doesn't appear twice in tile/filmstrip layouts.
+                  disableSelfView: true,
                   toolbarButtons: [],
                   notifications: [],
                   hideConferenceSubject: true,
