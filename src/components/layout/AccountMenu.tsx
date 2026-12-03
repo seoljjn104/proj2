@@ -179,6 +179,7 @@ export default function AccountMenu({
                 type="button"
                 role="menuitem"
                 onClick={() => {
+                  setOpen(false);
                   setConfirmOpen(true);
                 }}
                 className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-ink2 transition-colors hover:bg-slate-50 hover:text-ink"

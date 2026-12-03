@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CloseIcon } from "@/components/layout/icons";
 
 interface Props {
@@ -28,6 +29,11 @@ export default function ConfirmDialog({
   onCancel,
 }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     const previouslyFocused = document.activeElement as HTMLElement | null;
@@ -66,55 +72,60 @@ export default function ConfirmDialog({
     };
   }, [onCancel]);
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/45 backdrop-blur-sm"
+      className="fixed inset-0 z-50 overflow-y-auto bg-black/45 p-4 backdrop-blur-sm"
       onClick={busy ? undefined : onCancel}
       role="presentation"
     >
-      <div
-        ref={panelRef}
-        role="alertdialog"
-        aria-modal="true"
-        aria-label={title}
-        onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-sm rounded-xl border border-line bg-surface p-6 shadow-[var(--shadow-panel)] motion-safe:animate-[modal-in_180ms_ease-out]"
-      >
-        <button
-          type="button"
-          onClick={onCancel}
-          aria-label={`Close ${title}`}
-          className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+      <div className="flex min-h-full items-center justify-center">
+        <div
+          ref={panelRef}
+          role="alertdialog"
+          aria-modal="true"
+          aria-label={title}
+          onClick={(e) => e.stopPropagation()}
+          className="relative w-full max-w-sm rounded-xl border border-line bg-surface p-6 shadow-[var(--shadow-panel)] motion-safe:animate-[modal-in_180ms_ease-out]"
         >
-          <CloseIcon className="h-5 w-5" aria-hidden="true" />
-        </button>
-
-        <h2 className="pr-8 text-lg font-semibold tracking-tight text-slate-900">
-          {title}
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-slate-600">{message}</p>
-
-        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
             type="button"
-            data-autofocus
             onClick={onCancel}
-            disabled={busy}
-            className="btn-secondary"
+            aria-label={`Close ${title}`}
+            className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
           >
-            Cancel
+            <CloseIcon className="h-5 w-5" aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={busy}
-            className="btn-danger"
-            aria-busy={busy}
-          >
-            {busy ? busyLabel : confirmLabel}
-          </button>
+
+          <h2 className="pr-8 text-lg font-semibold tracking-tight text-slate-900">
+            {title}
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600">{message}</p>
+
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              data-autofocus
+              onClick={onCancel}
+              disabled={busy}
+              className="btn-secondary"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={onConfirm}
+              disabled={busy}
+              className="btn-danger"
+              aria-busy={busy}
+            >
+              {busy ? busyLabel : confirmLabel}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
